@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Marty Market Chapter 6: The Last</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 6px;
+            height: 6px;
+            background-color: rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #fff;
+            text-shadow: 2px 2px 4px #000;
+            z-index: 10;
+            font-size: 14px;
+        }
+
+        #badge-counter {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ff66b2;
+        }
+
+        #touch-zone-look {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 50%;
+            height: 100%;
+            z-index: 5;
+        }
+
+        #joystick-container {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            width: 120px;
+            height: 120px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            z-index: 15;
+            touch-action: none;
+        }
+
+        #joystick-knob {
+            position: absolute;
+            top: 35px;
+            left: 35px;
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 102, 178, 0.6);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        #start-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0d0612;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 30;
+        }
+
+        .start-content-box {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #ff66b2;
+            box-shadow: 0 0 25px rgba(255, 102, 178, 0.6);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 480px;
+            width: 100%;
+        }
+
+        #menu-canvas-container {
+            width: 180px;
+            height: 180px;
+            position: relative;
+            margin-bottom: 10px;
+            border: 2px solid #ff66b2;
+            border-radius: 8px;
+            background: radial-gradient(circle, #220022 0%, #000000 100%);
+        }
+
+        #jumpscare-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            color: #ff66b2;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            z-index: 40;
+            display: none;
+        }
+
+        #win-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(30, 0, 20, 0.98);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 40px;
+            z-index: 30;
+            display: none;
+        }
+
+        .win-box {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px;
+            border-radius: 12px;
+            border: 2px solid #ff66b2;
+            box-shadow: 0 0 30px rgba(255, 102, 178, 0.7);
+            max-width: 550px;
+            width: 100%;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="crosshair"></div>
+
+    <div id="ui">
+        <b>MARTY MARKET CHAPTER 6: THE LAST</b><br>
+        <div id="badge-counter">ID Cards Collected: 0 / 5</div>
+        <div id="objective-text" style="font-size: 11px; color: #ffb3d9; margin-top: 4px;">Collect all 5 specific ID cards (Hannah, Laureen Green, Marty Red, Yuki Yellow, Purple Falon)!</div>
+    </div>
+
+    <!-- Controls -->
+    <div id="joystick-container">
+        <div id="joystick-knob"></div>
+    </div>
+    <div id="touch-zone-look"></div>
+
+    <!-- Start Overlay with 3D Hannah Creature Preview -->
+    <div id="start-overlay">
+        <div class="start-content-box">
+            <h2 style="color: #ff66b2; margin: 0 0 8px 0; font-size: 20px; text-shadow: 0 0 12px #ff007f;">CHAPTER 6: THE LAST</h2>
+            <div id="menu-canvas-container"></div>
+            <p style="margin: 0 0 14px 0; font-size: 12px; color: #ddd;">Collect all 5 unique ID cards: Hannah, Laureen Green, Marty Red, Yuki Yellow, and Purple Falon to trigger the final hallway chase!</p>
+            <button style="padding: 12px 28px; font-size: 16px; background: #ff3385; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; box-shadow: 0 0 15px #ff66b2;" onclick="startGame()">START CHAPTER 6</button>
+        </div>
+    </div>
+
+    <!-- 3D Jumpscare Screen -->
+    <div id="jumpscare-overlay">
+        <div id="jumpscare-canvas-container" style="width: 100%; height: 70%; position: relative;"></div>
+        <h1 id="jumpscare-text" style="font-size: 36px; margin: 15px 0 0 0; text-shadow: 0 0 20px #ff66b2; opacity: 0; transition: opacity 0.2s;">HANNAH CAUGHT YOU!</h1>
+        <button id="jumpscare-btn" style="margin-top: 15px; padding: 12px 28px; font-size: 16px; background: #cc0066; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; display: none;" onclick="location.reload()">TRY AGAIN</button>
+    </div>
+
+    <!-- Win Screen -->
+    <div id="win-screen">
+        <div class="win-box" style="border: 2px solid #ff66b2; box-shadow: 0 0 40px rgba(255,102,178,0.4); background: #330022; color: #ffe6f2;">
+            <div style="font-size: 12px; letter-spacing: 2px; color: #ff66b2; margin-bottom: 8px;">POLICE EVIDENCE FILE #2019-12-COMPLETE</div>
+            <h1 style="color: #ff66b2; margin-top: 0; text-shadow: 0 0 10px #ff007f; font-size: 24px;">HALLWAY ESCAPE SUCCESSFUL!</h1>
+            <div style="background: #44002b; padding: 18px; border-radius: 8px; border: 1px dashed #ff66b2; text-align: left; font-size: 13px; line-height: 1.6; color: #ffe6f2; height: 240px; overflow-y: auto; margin: 15px 0;">
+                <p style="margin-top: 0;"><b>RECOVERED LOG ENTRY:</b></p>
+                <p><i>"Hannah, Laureen Green, Marty Red, Yuki Yellow, and Purple Falon's ID cards were recovered from the scene."</i></p>
+                <p><i>"Hannah was experimenting on something secret. Marty found out what she was doing, and the shock caused him to go completely insane."</i></p>
+                <p><i>"Taking advantage of the situation, she seized him as her primary test subject, turning him into the monstrous creature we know today."</i></p>
+                <p><i>"Following the success of Marty's transformation, she proceeded to turn all of them. Realizing they possessed the power to rule the world, Hannah prepared for her own ascension."</i></p>
+            </div>
+            <p style="font-size: 13px; color: #ffb3d9;">You collected all named IDs and escaped Hannah successfully!</p>
+            <button style="margin-top: 10px; padding: 12px 28px; font-size: 16px; background: #ff3385; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; box-shadow: 0 0 15px #ff66b2;" onclick="location.reload()">MAIN MENU</button>
+        </div>
+    </div>
+
+    <script>
+        // --- AUDIO SYNTHESIZER ---
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playFootstepSound() {
+            if (!audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(80, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(30, audioCtx.currentTime + 0.12);
+                
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.12);
+            } catch(e) {}
+        }
+
+        function playMonsterStepSound() {
+            if (!audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(45, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(15, audioCtx.currentTime + 0.2);
+                
+                gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.2);
+            } catch(e) {}
+        }
+
+        function playJumpscareSound() {
+            if (!audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(25, audioCtx.currentTime + 1.2);
+                
+                gain.gain.setValueAtTime(0.9, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.2);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 1.2);
+            } catch(e) {}
+        }
+
+        function playTeleportSound() {
+            if (!audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(900, audioCtx.currentTime + 0.8);
+                
+                gain.gain.setValueAtTime(0.6, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.8);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.8);
+            } catch(e) {}
+        }
+
+        // --- THREE.JS SCENE SETUP ---
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x000000, 0.12);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        document.body.appendChild(renderer.domElement);
+
+        // --- LIGHTING ---
+        const ambientLight = new THREE.AmbientLight(0x221122, 1.2);
+        scene.add(ambientLight);
+
+        const flashlight = new THREE.SpotLight(0xffffff, 4.0, 22, Math.PI / 4, 0.4, 1);
+        camera.add(flashlight);
+        flashlight.position.set(0, 0, 0);
+        flashlight.target.position.set(0, 0, -1);
+        camera.add(flashlight.target);
+        scene.add(camera);
+
+        // --- TEXTURES & MATERIALS ---
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x1c1422, roughness: 0.6 });
+        const wallArtTexture = new THREE.TextureLoader().load('1000060498.png');
+        const wallArtMat = new THREE.MeshBasicMaterial({ map: wallArtTexture });
+
+        // Generate 5 distinct ID Card Textures with precise requested names & themes
+        function createIDCardTexture(nameTitle, headerBg, accentColor, idCode) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256; canvas.height = 160;
+            const ctx = canvas.getContext('2d');
+            
+            // Card background
+            ctx.fillStyle = '#ffffff'; 
+            ctx.fillRect(0, 0, 256, 160);
+
+            // Outer border
+            ctx.strokeStyle = accentColor;
+            ctx.lineWidth = 4;
+            ctx.strokeRect(2, 2, 252, 156);
+
+            // Header banner
+            ctx.fillStyle = headerBg; 
+            ctx.fillRect(0, 0, 256, 38);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 15px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('MARTY MARKET ID CARD', 128, 24);
+
+            // Avatar placeholder box
+            ctx.fillStyle = '#222222'; 
+            ctx.fillRect(16, 48, 65, 85);
+            ctx.fillStyle = accentColor; 
+            ctx.fillRect(26, 58, 45, 65);
+
+            // Name & Info
+            ctx.fillStyle = '#111111';
+            ctx.font = 'bold 18px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(nameTitle, 95, 74);
+
+            ctx.font = '11px Arial';
+            ctx.fillStyle = '#555555';
+            ctx.fillText('STATUS: AUTHORIZED', 95, 96);
+            ctx.fillText(`ID: ${idCode}`, 95, 116);
+
+            // Barcode graphic at bottom
+            ctx.fillStyle = '#000000';
+            for (let i = 16; i < 240; i += 8) {
+                ctx.fillRect(i, 134, 4, 16);
+            }
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        const idCardTextures = [
+            createIDCardTexture("HANNAH", "#ff3385", "#ff3385", "#HAN-01"),
+            createIDCardTexture("LAUREEN GREEN", "#2e8b57", "#2e8b57", "#LAU-02"),
+            createIDCardTexture("MARTY RED", "#cc2222", "#cc2222", "#MAR-03"),
+            createIDCardTexture("YUKI YELLOW", "#cca300", "#cca300", "#YUK-04"),
+            createIDCardTexture("PURPLE FALON", "#7b1fa2", "#7b1fa2", "#FAL-05")
+        ];
+
+        function createFoodTexture(title, subtitle, bgHex) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256; canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = bgHex; ctx.fillRect(0, 0, 256, 256);
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(15, 15, 226, 226);
+            ctx.fillStyle = bgHex; ctx.fillRect(25, 25, 206, 206);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 26px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(title, 128, 90);
+
+            ctx.font = '16px Arial';
+            ctx.fillStyle = '#ffcced';
+            ctx.fillText(subtitle, 128, 130);
+
+            ctx.fillStyle = '#000000';
+            for (let i = 40; i < 220; i += 10) {
+                ctx.fillRect(i, 160, 4, 45);
+            }
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        const foodTypes = [
+            { title: "MARTY SOUP", sub: "Canned Goods", color: "#660044" },
+            { title: "MARKET COLA", sub: "Refreshing Soda", color: "#440066" },
+            { title: "SUPER CHIPS", sub: "Crispy Snack", color: "#880044" },
+            { title: "ENERGY DRINK", sub: "Level 6 Brew", color: "#550088" },
+            { title: "FRESH MILK", sub: "Dairy Section", color: "#224433" }
+        ];
+
+        // --- WORLD GENERATION (MARKET) ---
+        const marketSize = 44;
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x141218, roughness: 0.9 });
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(marketSize, marketSize), floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        scene.add(floor);
+
+        const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(marketSize, marketSize), new THREE.MeshStandardMaterial({ color: 0x050406 }));
+        ceiling.rotation.x = Math.PI / 2;
+        ceiling.position.y = 6;
+        scene.add(ceiling);
+
+        const obstacleBoxes = [];
+
+        function addWall(w, h, d, x, y, z) {
+            const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+            wall.position.set(x, y, z);
+            scene.add(wall);
+            obstacleBoxes.push(new THREE.Box3().setFromObject(wall));
+        }
+
+        addWall(marketSize, 6, 1, 0, 3, -marketSize/2);
+        addWall(marketSize, 6, 1, 0, 3, marketSize/2);
+        addWall(1, 6, marketSize, -marketSize/2, 3, 0);
+        addWall(1, 6, marketSize, marketSize/2, 3, 0);
+
+        // --- WALL POSTERS ---
+        const wallPosterPositions = [
+            { x: 0, z: -marketSize/2 + 0.52, ry: 0 },
+            { x: 0, z: marketSize/2 - 0.52, ry: Math.PI },
+            { x: -marketSize/2 + 0.52, z: 0, ry: Math.PI / 2 },
+            { x: marketSize/2 - 0.52, z: 0, ry: -Math.PI / 2 }
+        ];
+
+        wallPosterPositions.forEach(pos => {
+            const poster = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3.0), wallArtMat);
+            poster.position.set(pos.x, 3, pos.z);
+            poster.rotation.y = pos.ry;
+            scene.add(poster);
+        });
+
+        // --- SHELVES & FOOD ---
+        const shelfMat = new THREE.MeshStandardMaterial({ color: 0x241a2e, roughness: 0.4 });
+        const foodBoxGeo = new THREE.BoxGeometry(0.5, 0.6, 0.5);
+
+        function createSkinnyAisleWithFood(x, z, isHorizontal) {
+            const width = isHorizontal ? 12 : 0.8;
+            const depth = isHorizontal ? 0.8 : 12;
+            const shelf = new THREE.Mesh(new THREE.BoxGeometry(width, 4, depth), shelfMat);
+            shelf.position.set(x, 2, z);
+            scene.add(shelf);
+            
+            obstacleBoxes.push(new THREE.Box3().setFromObject(shelf));
+
+            for (let i = 0; i < 4; i++) {
+                const foodInfo = foodTypes[Math.floor(Math.random() * foodTypes.length)];
+                const foodMat = new THREE.MeshStandardMaterial({ map: createFoodTexture(foodInfo.title, foodInfo.sub, foodInfo.color) });
+                const foodMesh = new THREE.Mesh(foodBoxGeo, foodMat);
+
+                const offX = isHorizontal ? (i * 2.5 - 4) : (width/2 + 0.28) * (i % 2 === 0 ? 1 : -1);
+                const offZ = isHorizontal ? (depth/2 + 0.28) * (i % 2 === 0 ? 1 : -1) : (i * 2.5 - 4);
+
+                foodMesh.position.set(x + offX, 2.0, z + offZ);
+                scene.add(foodMesh);
+            }
+        }
+
+        createSkinnyAisleWithFood(-11, -11, true);
+        createSkinnyAisleWithFood(0, -11, true);
+        createSkinnyAisleWithFood(11, -11, true);
+        createSkinnyAisleWithFood(-11, 0, true);
+        createSkinnyAisleWithFood(11, 0, true);
+        createSkinnyAisleWithFood(-11, 11, true);
+        createSkinnyAisleWithFood(0, 11, true);
+        createSkinnyAisleWithFood(11, 11, true);
+
+        // --- 5 FULLY 3D DEAD BODIES WITH THE 5 NAMED ID CARDS ---
+        const bodyCoordinates = [
+            { x: 0, z: 16, name: "Hannah" },
+            { x: -14, z: 12, name: "Laureen Green" },
+            { x: 14, z: -12, name: "Marty Red" },
+            { x: -8, z: -16, name: "Yuki Yellow" },
+            { x: 8, z: 16, name: "Purple Falon" }
+        ];
+
+        const keycards = [];
+        const keycardGeo = new THREE.BoxGeometry(0.75, 0.5, 0.05);
+
+        const bodyMatColor1 = new THREE.MeshStandardMaterial({ color: 0xcc99ff, roughness: 0.5 });
+        const bodyMatColor2 = new THREE.MeshStandardMaterial({ color: 0x3366cc, roughness: 0.5 });
+        const bodyMatColor3 = new THREE.MeshStandardMaterial({ color: 0xccbb33, roughness: 0.5 });
+        const bodyMatColor4 = new THREE.MeshStandardMaterial({ color: 0xcc3333, roughness: 0.5 });
+        const bodyMaterials = [bodyMatColor1, bodyMatColor2, bodyMatColor3, bodyMatColor4, bodyMatColor1];
+
+        const shirtMat = new THREE.MeshStandardMaterial({ color: 0x00cc00, roughness: 0.5 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.7 });
+
+        for (let i = 0; i < 5; i++) {
+            const coord = bodyCoordinates[i];
+            const mat = bodyMaterials[i % bodyMaterials.length];
+
+            const bodyGroup = new THREE.Group();
+
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.4, 1.4), shirtMat);
+            torso.position.set(0, 0.2, 0);
+            bodyGroup.add(torso);
+
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, 0.6), mat);
+            head.position.set(0, 0.25, 0.95);
+            bodyGroup.add(head);
+
+            const arm1 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.25, 1.2), mat);
+            arm1.position.set(0.7, 0.15, 0.2);
+            arm1.rotation.y = 0.4;
+            bodyGroup.add(arm1);
+
+            const arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.25, 1.2), mat);
+            arm2.position.set(-0.7, 0.15, -0.2);
+            arm2.rotation.y = -0.5;
+            bodyGroup.add(arm2);
+
+            const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.3, 1.3), pantsMat);
+            leg1.position.set(0.3, 0.15, -1.2);
+            bodyGroup.add(leg1);
+
+            const leg2 = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.3, 1.3), pantsMat);
+            leg2.position.set(-0.3, 0.15, -1.1);
+            bodyGroup.add(leg2);
+
+            bodyGroup.position.set(coord.x, 0, coord.z);
+            bodyGroup.rotation.y = Math.random() * Math.PI * 2;
+            scene.add(bodyGroup);
+
+            const cardMat = new THREE.MeshStandardMaterial({ map: idCardTextures[i], roughness: 0.8 });
+            const card = new THREE.Mesh(keycardGeo, cardMat);
+            card.position.set(coord.x, 0.4, coord.z);
+            scene.add(card);
+            keycards.push({ mesh: card, name: coord.name, collected: false });
+        }
+
+        let collectedCount = 0;
+        let inHallwayChase = false;
+
+        // --- 3D HANNAH CREATURE BUILDER FUNCTION ---
+        function buildHannahCreature() {
+            const monsterGroup = new THREE.Group();
+
+            const pinkSkinMat = new THREE.MeshStandardMaterial({ color: 0xff33bb, roughness: 0.25 }); 
+            const greenShirtMat = new THREE.MeshStandardMaterial({ color: 0x00e600, roughness: 0.35 }); 
+            const labCoatMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }); 
+            const darkHairMat = new THREE.MeshStandardMaterial({ color: 0x110711, roughness: 0.9 }); 
+            const bloodRedMat = new THREE.MeshStandardMaterial({ color: 0xe60000, roughness: 0.2, metalness: 0.1 }); 
+            const weaponBladeMat = new THREE.MeshStandardMaterial({ color: 0xffb3cc, metalness: 0.8, roughness: 0.2 }); 
+            const weaponHandleMat = new THREE.MeshStandardMaterial({ color: 0x331a00, roughness: 0.6 }); 
+
+            const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.9, 0.82), pinkSkinMat);
+            headMesh.position.y = 2.68;
+            monsterGroup.add(headMesh);
+
+            const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.26, 0.86), darkHairMat);
+            hairTop.position.set(0, 3.18, -0.04);
+            monsterGroup.add(hairTop);
+
+            const bangLeft = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.7, 0.18), darkHairMat);
+            bangLeft.position.set(0.38, 2.82, 0.42);
+            bangLeft.rotation.z = -0.2;
+            monsterGroup.add(bangLeft);
+
+            const bangRight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.7, 0.18), darkHairMat);
+            bangRight.position.set(-0.38, 2.82, 0.42);
+            bangRight.rotation.z = 0.2;
+            monsterGroup.add(bangRight);
+
+            const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.64, 0.22), darkHairMat);
+            hairBack.position.set(0, 2.78, -0.4);
+            monsterGroup.add(hairBack);
+
+            const eyeBgMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const leftEyeBg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.05), eyeBgMat);
+            leftEyeBg.position.set(0.18, 2.72, 0.42);
+            monsterGroup.add(leftEyeBg);
+
+            const rightEyeBg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.05), eyeBgMat);
+            rightEyeBg.position.set(-0.18, 2.72, 0.42);
+            monsterGroup.add(rightEyeBg);
+
+            const pupilMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+            const leftPupil = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.06), pupilMat);
+            leftPupil.position.set(0.18, 2.72, 0.43);
+            monsterGroup.add(leftPupil);
+
+            const rightPupil = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.06), pupilMat);
+            rightPupil.position.set(-0.18, 2.72, 0.43);
+            monsterGroup.add(rightPupil);
+
+            const browMat = new THREE.MeshBasicMaterial({ color: 0x110711 });
+            const leftBrow = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.06), browMat);
+            leftBrow.position.set(0.18, 2.9, 0.42);
+            leftBrow.rotation.z = -0.15;
+            monsterGroup.add(leftBrow);
+
+            const rightBrow = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.06), browMat);
+            rightBrow.position.set(-0.18, 2.9, 0.42);
+            rightBrow.rotation.z = 0.15;
+            monsterGroup.add(rightBrow);
+
+            const mouthBgMat = new THREE.MeshBasicMaterial({ color: 0x050103 });
+            const mouthMesh = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.05), mouthBgMat);
+            mouthMesh.position.set(0, 2.36, 0.42);
+            monsterGroup.add(mouthMesh);
+
+            const collarMesh = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.52), greenShirtMat);
+            collarMesh.position.set(0, 2.18, 0.02);
+            monsterGroup.add(collarMesh);
+
+            const torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.1, 0.56), greenShirtMat);
+            torsoMesh.position.y = 1.62;
+            monsterGroup.add(torsoMesh);
+
+            const coatLeft = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.15, 0.62), labCoatMat);
+            coatLeft.position.set(0.4, 1.62, 0.04);
+            monsterGroup.add(coatLeft);
+
+            const coatRight = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.15, 0.62), labCoatMat);
+            coatRight.position.set(-0.4, 1.62, 0.04);
+            monsterGroup.add(coatRight);
+
+            const blood1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.04), bloodRedMat);
+            blood1.position.set(0.35, 1.72, 0.38);
+            monsterGroup.add(blood1);
+
+            const blood2 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.32, 0.04), bloodRedMat);
+            blood2.position.set(-0.36, 1.42, 0.38);
+            monsterGroup.add(blood2);
+
+            const leftArmPivot = new THREE.Group();
+            leftArmPivot.position.set(0.76, 2.05, 0);
+            const leftArmMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.05), pinkSkinMat);
+            leftArmMesh.rotation.z = -Math.PI / 8;
+            leftArmMesh.position.set(0.22, -0.38, 0);
+            leftArmPivot.add(leftArmMesh);
+            monsterGroup.add(leftArmPivot);
+
+            const rightArmPivot = new THREE.Group();
+            rightArmPivot.position.set(-0.76, 2.05, 0);
+            const rightArmMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.05), pinkSkinMat);
+            rightArmMesh.rotation.z = Math.PI / 8;
+            rightArmMesh.position.set(-0.22, -0.38, 0);
+            rightArmPivot.add(rightArmMesh);
+
+            const knifeHilt = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.35), weaponHandleMat);
+            knifeHilt.position.set(-0.75, -0.95, 0.28);
+            knifeHilt.rotation.x = Math.PI / 2;
+            rightArmPivot.add(knifeHilt);
+
+            const knifeBlade = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.9, 0.03), weaponBladeMat);
+            knifeBlade.position.set(-0.75, -1.42, 0.28);
+            rightArmPivot.add(knifeBlade);
+            
+            monsterGroup.add(rightArmPivot);
+
+            const leftLegPivot = new THREE.Group();
+            leftLegPivot.position.set(0.24, 0.98, 0);
+            const leftLegMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.98), pinkSkinMat);
+            leftLegMesh.position.y = -0.49;
+            leftLegPivot.add(leftLegMesh);
+            monsterGroup.add(leftLegPivot);
+
+            const rightLegPivot = new THREE.Group();
+            rightLegPivot.position.set(-0.24, 0.98, 0);
+            const rightLegMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.98), pinkSkinMat);
+            rightLegMesh.position.y = -0.49;
+            rightLegPivot.add(rightLegMesh);
+            monsterGroup.add(rightLegPivot);
+
+            return { monsterGroup, leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot };
+        }
+
+        // --- IN-GAME MONSTER CREATION ---
+        const gameHannah = buildHannahCreature();
+        const monsterGroup = gameHannah.monsterGroup;
+        monsterGroup.position.set(0, 0, -16);
+        scene.add(monsterGroup);
+
+        let walkCycle = 0;
+        let monsterFootstepTimer = 0;
+
+        function checkMonsterCollision(pos) {
+            const monsterBox = new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(pos.x, 1.4, pos.z), new THREE.Vector3(1.3, 2.8, 1.3));
+            for (let i = 0; i < obstacleBoxes.length; i++) {
+                if (monsterBox.intersectsBox(obstacleBoxes[i])) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // --- MENU 3D PREVIEW SETUP ---
+        const menuContainer = document.getElementById('menu-canvas-container');
+        const menuScene = new THREE.Scene();
+        const menuCamera = new THREE.PerspectiveCamera(45, menuContainer.clientWidth / menuContainer.clientHeight, 0.1, 50);
+        menuCamera.position.set(0, 2.2, 4.2);
+
+        const menuLight = new THREE.DirectionalLight(0xffffff, 2.5);
+        menuLight.position.set(2, 5, 3);
+        menuScene.add(menuLight);
+        menuScene.add(new THREE.AmbientLight(0x442244, 2.0));
+
+        const menuHannahData = buildHannahCreature();
+        const menuHannah = menuHannahData.monsterGroup;
+        menuHannah.position.set(0, 0, 0);
+        menuScene.add(menuHannah);
+
+        const menuRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        menuRenderer.setSize(menuContainer.clientWidth, menuContainer.clientHeight);
+        menuContainer.appendChild(menuRenderer.domElement);
+
+        let menuClock = new THREE.Clock();
+        function animateMenuPreview() {
+            if (!document.getElementById('start-overlay').style.display || document.getElementById('start-overlay').style.display !== 'none') {
+                requestAnimationFrame(animateMenuPreview);
+                const t = menuClock.getElapsedTime();
+                menuHannah.rotation.y = t * 0.8;
+                menuHannahData.leftLegPivot.rotation.x = Math.sin(t * 5) * 0.3;
+                menuHannahData.rightLegPivot.rotation.x = -Math.sin(t * 5) * 0.3;
+                menuRenderer.render(menuScene, menuCamera);
+            }
+        }
+        animateMenuPreview();
+
+        // --- GAME STATE & CONTROLS ---
+        let gameStarted = false;
+        let gameOver = false;
+        let moveForward = 0;
+        let moveSideways = 0;
+        let lookRotationX = 0;
+        let lookRotationY = 0;
+        let footstepTimer = 0;
+
+        camera.position.set(0, 1.7, 18);
+
+        function startGame() {
+            initAudio();
+            document.getElementById('start-overlay').style.display = 'none';
+            gameStarted = true;
+        }
+
+        // --- JOYSTICK LOGIC ---
+        const joystickContainer = document.getElementById('joystick-container');
+        const joystickKnob = document.getElementById('joystick-knob');
+        let joystickTouchId = null;
+        let joystickCenter = { x: 0, y: 0 };
+
+        joystickContainer.addEventListener('touchstart', (e) => {
+            if (joystickTouchId !== null) return;
+            const touch = e.changedTouches[0];
+            joystickTouchId = touch.identifier;
+            const rect = joystickContainer.getBoundingClientRect();
+            joystickCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        });
+
+        window.addEventListener('touchmove', (e) => {
+            if (joystickTouchId === null) return;
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const touch = e.changedTouches[i];
+                if (touch.identifier === joystickTouchId) {
+                    let dx = touch.clientX - joystickCenter.x;
+                    let dy = touch.clientY - joystickCenter.y;
+                    const dist = Math.hypot(dx, dy);
+                    const maxDist = 40;
+                    if (dist > maxDist) {
+                        dx = (dx / dist) * maxDist;
+                        dy = (dy / dist) * maxDist;
+                    }
+                    joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+                    moveSideways = dx / maxDist;
+                    moveForward = -dy / maxDist;
+                }
+            }
+        });
+
+        window.addEventListener('touchend', (e) => {
+            if (joystickTouchId === null) return;
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const touch = e.changedTouches[i];
+                if (touch.identifier === joystickTouchId) {
+                    joystickTouchId = null;
+                    joystickKnob.style.transform = `translate(0px, 0px)`;
+                    moveForward = 0;
+                    moveSideways = 0;
+                }
+            }
+        });
+
+        // --- LOOK CONTROLS ---
+        const lookZone = document.getElementById('touch-zone-look');
+        let lookTouchId = null;
+        let lastTouchPos = { x: 0, y: 0 };
+
+        lookZone.addEventListener('touchstart', (e) => {
+            if (lookTouchId !== null) return;
+            const touch = e.changedTouches[0];
+            lookTouchId = touch.identifier;
+            lastTouchPos = { x: touch.clientX, y: touch.clientY };
+        });
+
+        window.addEventListener('touchmove', (e) => {
+            if (lookTouchId === null) return;
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const touch = e.changedTouches[i];
+                if (touch.identifier === lookTouchId) {
+                    const deltaX = touch.clientX - lastTouchPos.x;
+                    const deltaY = touch.clientY - lastTouchPos.y;
+
+                    lookRotationY -= deltaX * 0.003;
+                    lookRotationX -= deltaY * 0.003;
+
+                    const maxPitch = Math.PI / 2 - 0.1;
+                    lookRotationX = Math.max(-maxPitch, Math.min(maxPitch, lookRotationX));
+
+                    lastTouchPos = { x: touch.clientX, y: touch.clientY };
+                }
+            }
+        });
+
+        window.addEventListener('touchend', (e) => {
+            if (lookTouchId === null) return;
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const touch = e.changedTouches[i];
+                if (touch.identifier === lookTouchId) {
+                    lookTouchId = null;
+                }
+            }
+        });
+
+        function checkPlayerCollision(newPos) {
+            const playerBox = new THREE.Box3().setFromCenterAndSize(newPos, new THREE.Vector3(0.6, 1.8, 0.6));
+            for (let i = 0; i < obstacleBoxes.length; i++) {
+                if (playerBox.intersectsBox(obstacleBoxes[i])) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // --- TRANSITION TO HALLWAY CHASE ---
+        const hallwayLength = 70;
+        let hallwayExitZ = -hallwayLength;
+
+        function startHallwayChase() {
+            inHallwayChase = true;
+            playTeleportSound();
+
+            obstacleBoxes.length = 0;
+
+            scene.children.slice().forEach(obj => {
+                if (obj !== camera && obj !== ambientLight && obj !== flashlight) {
+                    scene.remove(obj);
+                }
+            });
+
+            scene.add(ambientLight);
+            scene.add(camera);
+
+            const hallFloorMat = new THREE.MeshStandardMaterial({ color: 0x110d14, roughness: 0.8 });
+            const hallFloor = new THREE.Mesh(new THREE.PlaneGeometry(6, hallwayLength), hallFloorMat);
+            hallFloor.rotation.x = -Math.PI / 2;
+            hallFloor.position.set(0, 0, -hallwayLength / 2);
+            scene.add(hallFloor);
+
+            const hallCeiling = new THREE.Mesh(new THREE.PlaneGeometry(6, hallwayLength), new THREE.MeshStandardMaterial({ color: 0x030204 }));
+            hallCeiling.rotation.x = Math.PI / 2;
+            hallCeiling.position.set(0, 4, -hallwayLength / 2);
+            scene.add(hallCeiling);
+
+            const hallWallMat = new THREE.MeshStandardMaterial({ color: 0x181020, roughness: 0.5 });
+            const leftWall = new THREE.Mesh(new THREE.BoxGeometry(1, 4, hallwayLength), hallWallMat);
+            leftWall.position.set(-3.5, 2, -hallwayLength / 2);
+            scene.add(leftWall);
+            obstacleBoxes.push(new THREE.Box3().setFromObject(leftWall));
+
+            const rightWall = new THREE.Mesh(new THREE.BoxGeometry(1, 4, hallwayLength), hallWallMat);
+            rightWall.position.set(3.5, 2, -hallwayLength / 2);
+            scene.add(rightWall);
+            obstacleBoxes.push(new THREE.Box3().setFromObject(rightWall));
+
+            const doorMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const escapeDoor = new THREE.Mesh(new THREE.BoxGeometry(3, 3.5, 0.2), doorMat);
+            escapeDoor.position.set(0, 1.75, -hallwayLength);
+            scene.add(escapeDoor);
+            obstacleBoxes.push(new THREE.Box3().setFromObject(escapeDoor));
+
+            camera.position.set(0, 1.7, 2);
+            lookRotationY = 0;
+            lookRotationX = 0;
+
+            monsterGroup.position.set(0, 0, 7);
+            scene.add(monsterGroup);
+
+            document.getElementById('badge-counter').innerText = `CHASE SEQUENCE ACTIVE!`;
+            document.getElementById('objective-text').innerText = `Run straight down the hallway and escape through the white door before Hannah catches you!`;
+        }
+
+        // --- 3D JUMPSCARE SCENE ---
+        let jumpscareRenderer = null;
+        let jumpscareAnimId = null;
+
+        function triggerJumpscare() {
+            if (gameOver) return;
+            gameOver = true;
+            playJumpscareSound();
+            
+            const overlay = document.getElementById('jumpscare-overlay');
+            const container = document.getElementById('jumpscare-canvas-container');
+            const txt = document.getElementById('jumpscare-text');
+            const btn = document.getElementById('jumpscare-btn');
+
+            overlay.style.display = 'flex';
+
+            const jsScene = new THREE.Scene();
+            const jsCamera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.1, 50);
+            jsCamera.position.set(0, 2.2, 1.8);
+
+            const jsLight = new THREE.DirectionalLight(0xffffff, 2.0);
+            jsLight.position.set(0, 5, 3);
+            jsScene.add(jsLight);
+            jsScene.add(new THREE.AmbientLight(0x442244, 2.0));
+
+            const scaryHannah = monsterGroup.clone();
+            scaryHannah.position.set(0, 0, 0);
+            scaryHannah.rotation.set(0, 0, 0);
+            jsScene.add(scaryHannah);
+
+            jumpscareRenderer = new THREE.WebGLRenderer({ antialias: true });
+            jumpscareRenderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(jumpscareRenderer.domElement);
+
+            let jsClock = new THREE.Clock();
+            function animateJumpscare3D() {
+                if (!gameOver) return;
+                jumpscareAnimId = requestAnimationFrame(animateJumpscare3D);
+                const t = jsClock.getElapsedTime();
+
+                scaryHannah.position.z = Math.sin(t * 30) * 0.3;
+                scaryHannah.rotation.y = Math.sin(t * 18) * 0.4;
+                scaryHannah.rotation.z = Math.cos(t * 22) * 0.2;
+
+                jumpscareRenderer.render(jsScene, jsCamera);
+            }
+            animateJumpscare3D();
+
+            setTimeout(() => {
+                txt.style.opacity = '1';
+                btn.style.display = 'block';
+            }, 300);
+        }
+
+        // --- GAME LOOP ---
+        let clock = new THREE.Clock();
+        const raycaster = new THREE.Raycaster();
+        const centerVector = new THREE.Vector2(0, 0);
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (gameStarted && !gameOver) {
+                const delta = clock.getDelta();
+
+                const speed = (inHallwayChase ? 6.0 : 4.5) * delta;
+                const dir = new THREE.Vector3();
+                camera.getWorldDirection(dir);
+                dir.y = 0;
+                dir.normalize();
+
+                const sideDir = new THREE.Vector3(-dir.z, 0, dir.x);
+
+                let nextPos = camera.position.clone();
+                if (moveForward !== 0 || moveSideways !== 0) {
+                    nextPos.addScaledVector(dir, moveForward * speed);
+                    nextPos.addScaledVector(sideDir, moveSideways * speed);
+
+                    footstepTimer += delta * (Math.abs(moveForward) + Math.abs(moveSideways));
+                    if (footstepTimer > 0.4) {
+                        playFootstepSound();
+                        footstepTimer = 0;
+                    }
+                }
+
+                let testXPos = new THREE.Vector3(nextPos.x, camera.position.y, camera.position.z);
+                if (!checkPlayerCollision(testXPos)) camera.position.x = nextPos.x;
+
+                let testZPos = new THREE.Vector3(camera.position.x, camera.position.y, nextPos.z);
+                if (!checkPlayerCollision(testZPos)) camera.position.z = nextPos.z;
+
+                if (!inHallwayChase) {
+                    const limit = marketSize / 2 - 1;
+                    camera.position.x = Math.max(-limit, Math.min(limit, camera.position.x));
+                    camera.position.z = Math.max(-limit, Math.min(limit, camera.position.z));
+                } else {
+                    camera.position.x = Math.max(-2.5, Math.min(2.5, camera.position.x));
+                    camera.position.z = Math.max(-hallwayLength + 1, Math.min(3, camera.position.z));
+
+                    if (camera.position.z <= -hallwayLength + 2.5) {
+                        document.getElementById('win-screen').style.display = 'flex';
+                        gameStarted = false;
+                        return;
+                    }
+                }
+
+                camera.rotation.set(0, 0, 0);
+                camera.rotateY(lookRotationY);
+                camera.rotateX(lookRotationX);
+
+                if (!inHallwayChase) {
+                    raycaster.setFromCamera(centerVector, camera);
+                    const activeCardMeshes = keycards.filter(c => !c.collected).map(c => c.mesh);
+                    const intersects = raycaster.intersectObjects(activeCardMeshes);
+
+                    if (intersects.length > 0) {
+                        const hitCardMesh = intersects[0].object;
+                        if (intersects[0].distance < 4.0) {
+                            const foundCard = keycards.find(c => c.mesh === hitCardMesh);
+                            if (foundCard && !foundCard.collected) {
+                                foundCard.collected = true;
+                                foundCard.mesh.visible = false;
+                                collectedCount++;
+                                document.getElementById('badge-counter').innerText = `ID Cards Collected: ${collectedCount} / 5 (${foundCard.name})`;
+
+                                if (collectedCount >= 5) {
+                                    startHallwayChase();
+                                }
+                            }
+                        }
+                    }
+
+                    keycards.forEach(card => {
+                        if (!card.collected) card.mesh.rotation.y += 0.02;
+                    });
+                }
+
+                const monsterBaseSpeed = (inHallwayChase ? 4.4 : 2.8) * delta; 
+                
+                const toPlayer = new THREE.Vector3().subVectors(camera.position, monsterGroup.position);
+                toPlayer.y = 0;
+                const distanceToPlayer = toPlayer.length();
+                toPlayer.normalize();
+
+                let bestMoveDir = toPlayer.clone();
+                let directPos = monsterGroup.position.clone().addScaledVector(toPlayer, monsterBaseSpeed);
+
+                if (checkMonsterCollision(directPos)) {
+                    let bestScore = -999;
+                    const testAngles = [0.5, -0.5, 1.0, -1.0, 1.57, -1.57, 2.0, -2.0];
+
+                    for (let i = 0; i < testAngles.length; i++) {
+                        const rotatedDir = toPlayer.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), testAngles[i]);
+                        const testPos = monsterGroup.position.clone().addScaledVector(rotatedDir, monsterBaseSpeed);
+                        
+                        if (!checkMonsterCollision(testPos)) {
+                            const score = rotatedDir.dot(toPlayer);
+                            if (score > bestScore) {
+                                bestScore = score;
+                                bestMoveDir = rotatedDir;
+                            }
+                        }
+                    }
+                }
+
+                const finalNextPos = monsterGroup.position.clone().addScaledVector(bestMoveDir, monsterBaseSpeed);
+                if (!checkMonsterCollision(finalNextPos)) {
+                    monsterGroup.position.copy(finalNextPos);
+                }
+
+                monsterGroup.lookAt(camera.position.x, monsterGroup.position.y, camera.position.z);
+
+                walkCycle += delta * 7;
+                gameHannah.leftLegPivot.rotation.x = Math.sin(walkCycle) * 0.4;
+                gameHannah.rightLegPivot.rotation.x = -Math.sin(walkCycle) * 0.4;
+                gameHannah.leftArmPivot.rotation.x = -Math.sin(walkCycle) * 0.25;
+                gameHannah.rightArmPivot.rotation.x = Math.sin(walkCycle) * 0.25;
+
+                monsterFootstepTimer += delta;
+                if (monsterFootstepTimer > 0.5) {
+                    playMonsterStepSound();
+                    monsterFootstepTimer = 0;
+                }
+
+                if (distanceToPlayer < 2.2) {
+                    triggerJumpscare();
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
